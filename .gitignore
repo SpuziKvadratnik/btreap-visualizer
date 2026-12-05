@@ -1,0 +1,6 @@
+# Temporary implementation verification; not part of the final test suite.
+.verification/
+
+# Python runtime artifacts.
+__pycache__/
+*.py[cod]
