@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BTreap } from '../js/model/btreap.js';
 import { runOperation } from '../js/model/run-operation.js';
+import { StepController } from '../js/steps/step-controller.js';
 import { sha256Hex } from '../js/model/priority.js';
 import { assertMatchesDefinition, assertCanonicalSnapshot, mulberry32 } from './oracle.js';
 
@@ -24,6 +25,31 @@ test('constructor validates alpha and empty operations are harmless', () => {
     assert.equal(remove(tree, 10), false);
     assert.equal(tree.lookup(10), null);
     assertMatchesDefinition(tree, 'empty');
+});
+
+test('lookup returns actual present nodes and null for absent keys', () => {
+    const tree = new BTreap(3);
+    for (const key of [-7, 3, 11]) {
+        assert.equal(insert(tree, key), true);
+        assert.equal(tree.lookup(key)?.key, key);
+        assert.equal(tree.lookup(key)?.btreapLocation != null, true);
+    }
+    assert.equal(tree.lookup(2), null);
+    assert.equal(insert(tree, 3), false);
+    assert.equal(tree.lookup(3)?.key, 3);
+
+    const controller = new StepController();
+    controller.start(tree.insert(4));
+    controller.finishOperation();
+    assert.equal(tree.lookup(4)?.key, 4);
+    assert.equal(tree.lookup(99), null);
+
+    controller.start(tree.delete(4));
+    controller.finishOperation();
+    assert.equal(tree.lookup(4), null);
+    assert.equal(remove(tree, 99), false);
+    assert.equal(tree.lookup(99), null);
+    assertMatchesDefinition(tree, 'lookup after direct and stepped operations');
 });
 
 test('sequential operations and duplicates satisfy the independent definition', () => {

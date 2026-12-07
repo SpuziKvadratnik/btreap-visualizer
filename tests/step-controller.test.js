@@ -38,7 +38,7 @@ test('detailed stepping executes one detail and phase stepping executes one macr
     assert.deepEqual(events, [1, 2, 3]);
 });
 
-test('finish phase does not enter the following phase and finish operation drains all', () => {
+test('finish phase does not enter the following phase', () => {
     const values = [];
     const controller = new StepController();
     controller.start(syntheticOperation(values, []));
@@ -49,6 +49,18 @@ test('finish phase does not enter the following phase and finish operation drain
     controller.nextDetailed();
     assert.deepEqual(values, [1, 2, 3]);
     assert.equal(controller.active, false);
+});
+
+test('finish operation drains all remaining phases and returns the result', () => {
+    const values = [];
+    const controller = new StepController();
+    controller.start(syntheticOperation(values, []));
+    controller.nextDetailed();
+    assert.deepEqual(values, [1]);
+    controller.finishOperation();
+    assert.deepEqual(values, [1, 2, 3]);
+    assert.equal(controller.active, false);
+    assert.equal(controller.operationResult, 'done');
 });
 
 test('phase execution batches change notifications', () => {

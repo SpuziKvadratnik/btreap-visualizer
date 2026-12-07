@@ -173,11 +173,6 @@ export function assertMatchesDefinition(tree, context = '') {
     assert.equal(tree.dirtyBtreapNodes.size, 0, `Dirty B-treap blocks: ${context}`);
 }
 
-export function runCanonical(keys, alpha) {
-    // Lazy import avoidance: callers pass an empty tree built by their BTreap.
-    throw new Error('Use assertCanonicalSnapshot with a caller-supplied reference tree');
-}
-
 export function assertCanonicalSnapshot(tree, reference, keys, context = '') {
     assert.deepEqual(snapshot(tree), snapshot(reference), `History independence: ${context}`);
     assert.deepEqual([...keys].sort((a, b) => a - b),
