@@ -57,9 +57,7 @@ export const TREAP_CY_STYLE = [
         selector: 'edge.treap-edge',
         style: {
             width: 2,
-            'curve-style': 'taxi',
-            'taxi-direction': 'vertical',
-            'taxi-turn': '50%',
+            'curve-style': 'straight',
             'line-color': '#b9a69a',
             'target-arrow-shape': 'none',
             'z-index': 1,
