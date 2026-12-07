@@ -54,12 +54,12 @@ function emptyElement(text) {
     };
 }
 
-export function renderTreap(appState, cy, affects = null) {
+export function renderTreap(appState, cy, affects = null, { fit = true } = {}) {
     cy.elements().remove();
     const tree = appState.btreap.value;
     if (!tree.treapRoot) {
         cy.add(emptyElement('Empty Treap'));
-        cy.fit(undefined, C.CY_PADDING);
+        if (fit) cy.fit(undefined, C.CY_PADDING);
         return;
     }
 
@@ -113,7 +113,7 @@ export function renderTreap(appState, cy, affects = null) {
 
     cy.add(elements);
     fitTextIntoNode(cy, appState.ctx, 'node.treap-node');
-    cy.fit(undefined, C.CY_PADDING);
+    if (fit) cy.fit(undefined, C.CY_PADDING);
 }
 
 function blockDimensions(block) {
@@ -185,13 +185,13 @@ function layoutBlocks(blocks) {
     return { positions, dimensions };
 }
 
-export function renderBTreap(appState, cy, affects = null) {
+export function renderBTreap(appState, cy, affects = null, { fit = true } = {}) {
     cy.elements().remove();
     const tree = appState.btreap.value;
     const blocks = [...tree.btreapNodes.values()];
     if (blocks.length === 0) {
         cy.add(emptyElement('Empty B-treap'));
-        cy.fit(undefined, C.CY_PADDING);
+        if (fit) cy.fit(undefined, C.CY_PADDING);
         return;
     }
 
@@ -275,7 +275,7 @@ export function renderBTreap(appState, cy, affects = null) {
 
     cy.add(elements);
     fitTextIntoNode(cy, appState.ctx, 'node.member-node');
-    cy.fit(undefined, C.CY_PADDING);
+    if (fit) cy.fit(undefined, C.CY_PADDING);
 }
 
 export function setupSelection(treapCy, btreapCy, appState) {

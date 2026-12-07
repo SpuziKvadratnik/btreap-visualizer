@@ -34,15 +34,27 @@ createApp({
             });
         }
 
-        function renderCy() {
+        function renderCy({ preserveViewport = false } = {}) {
             if (!treapCy || !btreapCy) return;
-            renderTreap(appState, treapCy, stepsManager.lastAffects.value);
-            renderBTreap(appState, btreapCy, stepsManager.lastAffects.value);
+            const treapViewport = preserveViewport
+                ? { zoom: treapCy.zoom(), pan: { ...treapCy.pan() } }
+                : null;
+            const btreapViewport = preserveViewport
+                ? { zoom: btreapCy.zoom(), pan: { ...btreapCy.pan() } }
+                : null;
+
+            renderTreap(appState, treapCy, stepsManager.lastAffects.value, { fit: !preserveViewport });
+            renderBTreap(appState, btreapCy, stepsManager.lastAffects.value, { fit: !preserveViewport });
+
+            if (preserveViewport) {
+                treapCy.viewport(treapViewport);
+                btreapCy.viewport(btreapViewport);
+            }
             syncSelection(treapCy, btreapCy, appState);
         }
 
-        watch(() => appState.advancedView.value, renderCy);
-        watch(() => appState.btreap.value, renderCy);
+        watch(() => appState.advancedView.value, () => renderCy({ preserveViewport: true }));
+        watch(() => appState.btreap.value, () => renderCy());
         watch([
             () => appState.selectedKey.value,
             () => appState.selectedBlockLabel.value,
