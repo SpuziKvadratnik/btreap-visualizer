@@ -1,5 +1,6 @@
 import * as C from './constants.js';
 import {
+    ROOT_LABEL,
     formatBlockLabel,
     treapElementId,
     memberElementId,
@@ -111,6 +112,20 @@ export function renderTreap(appState, cy, affects = null, { fit = true } = {}) {
         }
     });
 
+    const rootIndex = ordered.findIndex(node => node === tree.treapRoot);
+    const rootHeight = appState.advancedView.value ? C.TREAP_ADVANCED_HEIGHT : C.TREAP_NODE_SIZE;
+    elements.push({
+        data: { id: 'treap-root-label', label: 'root' },
+        classes: 'treap-root-label',
+        position: {
+            x: (rootIndex - (ordered.length - 1) / 2) * C.TREAP_X_GAP,
+            y: depths.get(tree.treapRoot) * C.TREAP_Y_GAP - rootHeight / 2 - 24,
+        },
+        grabbable: false,
+        selectable: false,
+        locked: true,
+    });
+
     cy.add(elements);
     fitTextIntoNode(cy, appState.ctx, 'node.treap-node');
     if (fit) cy.fit(undefined, C.CY_PADDING);
@@ -212,7 +227,7 @@ export function renderBTreap(appState, cy, affects = null, { fit = true } = {}) 
                 height: dim.height,
                 labelMargin: -dim.height / 2 + 14,
             },
-            classes: `block-node ${elementClasses({ dirty, affected })}`,
+            classes: `block-node ${block.label === ROOT_LABEL ? 'root-block ' : ''}${elementClasses({ dirty, affected })}`,
             position: blockPosition,
             grabbable: false,
         });

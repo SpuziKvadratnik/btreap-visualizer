@@ -63,6 +63,20 @@ export const TREAP_CY_STYLE = [
             'z-index': 1,
         },
     },
+    {
+        selector: 'node.treap-root-label',
+        style: {
+            width: 80,
+            height: 28,
+            'background-opacity': 0,
+            'border-width': 0,
+            color: '#82492f',
+            'font-size': 18,
+            'font-weight': 700,
+            events: 'no',
+            'z-index': 20,
+        },
+    },
     ...SHARED_SELECTION_STYLES,
 ];
 
@@ -94,6 +108,12 @@ export const BTREAP_CY_STYLE = [
             'text-valign': 'top',
             'text-margin-y': 'data(labelMargin)',
             'z-index': 1,
+        },
+    },
+    {
+        selector: 'node.block-node.root-block',
+        style: {
+            'font-size': 16,
         },
     },
     {

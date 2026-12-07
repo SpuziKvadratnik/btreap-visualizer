@@ -31,7 +31,7 @@ export function initAppState() {
         selectionSource,
         clearSelection,
         advancedView: ref(false),
-        stepMode: ref('phase'),
+        stepMode: ref('instant'),
         logMode: ref('phase'),
         notice: ref(null),
         lastAction: ref(null),
