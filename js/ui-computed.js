@@ -1,4 +1,5 @@
 import { validKey } from './btreap-manager.js';
+import { selectStepLogs } from './log-display.js';
 
 const { computed } = Vue;
 
@@ -18,13 +19,20 @@ export function getUIComputed(appState, manager, steps) {
 
     const canInsert = computed(() => !manager.isBusy() && validKey(appState.keyInput.value));
     const canDelete = computed(() => !manager.isBusy() && validKey(appState.keyInput.value));
-    const finishButtonText = computed(() => appState.stepMode.value === 'phase'
-        ? 'Finish operation' : 'Finish phase');
+    const finishButtonText = computed(() => appState.stepMode.value === 'detailed'
+        ? 'Finish phase' : 'Finish operation');
+    const visibleLogs = computed(() => selectStepLogs(
+        steps.stepLogs.value,
+        appState.logMode.value,
+        appState.lastAction.value,
+        steps.operationResult.value === true,
+    ));
 
     return {
         statusText,
         canInsert,
         canDelete,
         finishButtonText,
+        visibleLogs,
     };
 }

@@ -194,12 +194,27 @@ button:disabled {
     font-family: "Courier New", monospace;
 }
 
-.step-log h2 {
+.step-log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     margin-bottom: 8px;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--border);
+}
+
+.step-log-header h2 {
+    border: 0;
     color: var(--accent-dark);
     font-family: Arial, sans-serif;
+}
+
+#log-mode {
+    min-height: 30px;
+    max-width: 105px;
+    padding: 4px 6px;
+    font-size: 0.78rem;
 }
 
 .step-log-entry {

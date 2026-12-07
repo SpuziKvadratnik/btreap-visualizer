@@ -46,8 +46,9 @@
             <div class="control-group stepping-controls">
                 <label for="step-mode">Step mode</label>
                 <select id="step-mode" v-model="stepMode">
-                    <option value="phase">Phase step</option>
-                    <option value="detailed">Detailed step</option>
+                    <option value="phase">phase</option>
+                    <option value="detailed">detailed</option>
+                    <option value="instant">instant</option>
                 </select>
                 <button id="next-step" type="button" @click="nextStep" :disabled="!stepping">
                     Next step
@@ -62,8 +63,15 @@
 
         <main class="visualization-layout">
             <aside id="step-log" class="step-log" aria-label="Step log">
-                <h2>Step Log</h2>
-                <div v-for="log in stepLogs" :key="log.id" class="step-log-entry"
+                <div class="step-log-header">
+                    <h2>Step Log</h2>
+                    <select id="log-mode" v-model="logMode" aria-label="Step log mode">
+                        <option value="phase">phase</option>
+                        <option value="detailed">detailed</option>
+                        <option value="instant">instant</option>
+                    </select>
+                </div>
+                <div v-for="log in visibleLogs" :key="log.id" class="step-log-entry"
                     :class="`log-${log.type}`" :style="{ paddingLeft: `${log.level * 16}px` }">
                     {{ log.text }}
                 </div>

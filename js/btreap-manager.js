@@ -27,6 +27,7 @@ export function getBTreapManager(appState, stepsManager) {
         appState.lastAction.value = { type: 'insert', key };
         appState.clearSelection();
         stepsManager.startOperation(appState.btreap.value.insert(key));
+        if (appState.stepMode.value === 'instant') stepsManager.finishOperation();
     }
 
     function deleteKey() {
@@ -41,17 +42,26 @@ export function getBTreapManager(appState, stepsManager) {
         appState.lastAction.value = { type: 'delete', key };
         appState.clearSelection();
         stepsManager.startOperation(appState.btreap.value.delete(key));
+        if (appState.stepMode.value === 'instant') stepsManager.finishOperation();
     }
 
     function nextStep() {
         if (!isBusy()) return;
         appState.notice.value = null;
+        if (appState.stepMode.value === 'instant') {
+            stepsManager.finishOperation();
+            return;
+        }
         stepsManager.nextStep(appState.stepMode.value);
     }
 
     function finish() {
         if (!isBusy()) return;
         appState.notice.value = null;
+        if (appState.stepMode.value === 'instant') {
+            stepsManager.finishOperation();
+            return;
+        }
         stepsManager.finish(appState.stepMode.value);
     }
 

@@ -1,0 +1,16 @@
+export function selectStepLogs(logs, mode, action, completed) {
+    if (mode === 'instant') {
+        if (!action) return [];
+        return [{
+            id: `operation-summary:${action.type}:${action.key}:${completed}`,
+            type: 'instant',
+            level: 0,
+            text: `${completed ? 'performed' : 'performing'} ${action.type} on key ${action.key}`,
+        }];
+    }
+    if (mode === 'phase') {
+        return logs.filter(log => log.type === 'phase' && log.path.length === 1);
+    }
+    if (mode === 'detailed') return logs;
+    throw new Error(`Unknown log mode: ${mode}`);
+}

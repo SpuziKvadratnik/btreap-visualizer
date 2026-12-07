@@ -32,6 +32,7 @@ export function initAppState() {
         clearSelection,
         advancedView: ref(false),
         stepMode: ref('phase'),
+        logMode: ref('phase'),
         notice: ref(null),
         lastAction: ref(null),
         ctx: canvas.getContext('2d'),

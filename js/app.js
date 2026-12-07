@@ -55,6 +55,9 @@ createApp({
 
         watch(() => appState.advancedView.value, () => renderCy({ preserveViewport: true }));
         watch(() => appState.btreap.value, () => renderCy());
+        watch(() => appState.stepMode.value, mode => {
+            if (mode === 'instant' && stepsManager.stepping.value) stepsManager.finishOperation();
+        });
         watch([
             () => appState.selectedKey.value,
             () => appState.selectedBlockLabel.value,
