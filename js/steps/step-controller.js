@@ -1,4 +1,5 @@
 const MAX_ACTIONS = 1_000_000;
+let nextExecutionId = 1;
 
 /** UI-independent interpreter for nested phase/detail generators. */
 export class StepController {
@@ -42,6 +43,7 @@ export class StepController {
         this.lastAffects = null;
         this.detailCount = 0;
         this.macroHistory = [];
+        this.executionId = nextExecutionId++;
         this.nextLogId = 1;
         this.onReset();
         this.notify(eventType);
@@ -114,7 +116,7 @@ export class StepController {
 
     addLog(step, path, type) {
         this.onLog({
-            id: this.nextLogId++,
+            id: `${this.executionId}:${this.nextLogId++}`,
             text: `${path.join('.')} ${step.label}`,
             level: Math.max(0, this.frames.length - 1),
             type,

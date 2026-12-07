@@ -55,16 +55,6 @@ export function getBTreapManager(appState, stepsManager) {
         stepsManager.nextStep(appState.stepMode.value);
     }
 
-    function finish() {
-        if (!isBusy()) return;
-        appState.notice.value = null;
-        if (appState.stepMode.value === 'instant') {
-            stepsManager.finishOperation();
-            return;
-        }
-        stepsManager.finish(appState.stepMode.value);
-    }
-
     function previousStep() {
         if (!appState.btreap.value.treapRoot) return;
         appState.notice.value = null;
@@ -92,7 +82,6 @@ export function getBTreapManager(appState, stepsManager) {
         deleteKey,
         previousStep,
         nextStep,
-        finish,
         resetBtreap,
     };
 }

@@ -24,8 +24,6 @@ export function getUIComputed(appState, manager, steps) {
         steps.stepLogs.value.length;
         return appState.btreap.value.treapRoot != null;
     });
-    const finishButtonText = computed(() => appState.stepMode.value === 'detailed'
-        ? 'Finish phase' : 'Finish operation');
     const visibleLogs = computed(() => selectStepLogs(
         steps.stepLogs.value,
         appState.logMode.value,
@@ -38,7 +36,6 @@ export function getUIComputed(appState, manager, steps) {
         canInsert,
         canDelete,
         canPreviousStep,
-        finishButtonText,
         visibleLogs,
     };
 }

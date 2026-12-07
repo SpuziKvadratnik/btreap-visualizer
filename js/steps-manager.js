@@ -65,12 +65,6 @@ export function getStepsManager(renderCy, {
         throw new Error(`Unknown step mode: ${mode}`);
     }
 
-    function finish(mode) {
-        if (mode === 'phase') return controller.finishOperation();
-        if (mode === 'detailed') return controller.finishPhase();
-        throw new Error(`Unknown step mode: ${mode}`);
-    }
-
     function finishOperation() { return controller.finishOperation(); }
 
     function switchController(next) {
@@ -122,7 +116,6 @@ export function getStepsManager(renderCy, {
         currentPhaseLabel,
         startOperation,
         nextStep,
-        finish,
         finishOperation,
         previousStep,
         resetOperations,
