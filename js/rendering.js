@@ -225,7 +225,7 @@ export function renderBTreap(appState, cy, affects = null, { fit = true } = {}) 
                 blockLabel: block.label,
                 width: dim.width,
                 height: dim.height,
-                labelMargin: -dim.height / 2 + 14,
+                labelMargin: -dim.height / 2 - 24,
             },
             classes: `block-node ${block.label === ROOT_LABEL ? 'root-block ' : ''}${elementClasses({ dirty, affected })}`,
             position: blockPosition,

@@ -105,7 +105,7 @@ export const BTREAP_CY_STYLE = [
             color: '#5c4030',
             'font-size': 12,
             'font-weight': 600,
-            'text-valign': 'top',
+            'text-valign': 'center',
             'text-margin-y': 'data(labelMargin)',
             'z-index': 1,
         },
