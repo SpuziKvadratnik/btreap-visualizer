@@ -19,6 +19,38 @@ export class BTreap {
         this.dirtyBtreapNodes = new Set();
     }
 
+    clone() {
+        const copy = new BTreap(this.alpha);
+        const nodes = new Map();
+        const cloneNode = (node, parent = null) => {
+            if (node == null) return null;
+            const cloned = new TreapNode(node.key, node.priority);
+            nodes.set(node.key, cloned);
+            cloned.parent = parent;
+            cloned.size = [...node.size];
+            cloned.leader = node.leader;
+            cloned.btreapLocation = node.btreapLocation;
+            cloned.leftBtreapChild = node.leftBtreapChild;
+            cloned.rightBtreapChild = node.rightBtreapChild;
+            cloned.left = cloneNode(node.left, cloned);
+            cloned.right = cloneNode(node.right, cloned);
+            return cloned;
+        };
+        copy.treapRoot = cloneNode(this.treapRoot);
+        copy.btreapRoot = this.btreapRoot;
+        for (const [label, block] of this.btreapNodes) {
+            const clonedBlock = new BTreapNode(label);
+            clonedBlock.parentLabel = block.parentLabel;
+            for (const [key, node] of block.treapNodes) {
+                clonedBlock.treapNodes.set(key, nodes.get(key));
+            }
+            copy.btreapNodes.set(label, clonedBlock);
+        }
+        for (const node of this.dirtyTreapNodes) copy.dirtyTreapNodes.add(nodes.get(node.key));
+        copy.dirtyBtreapNodes = new Set(this.dirtyBtreapNodes);
+        return copy;
+    }
+
     static rank(v) {
         return v == null ? 0 : v.size[0];
     }

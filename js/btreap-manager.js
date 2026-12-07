@@ -26,7 +26,7 @@ export function getBTreapManager(appState, stepsManager) {
         appState.notice.value = null;
         appState.lastAction.value = { type: 'insert', key };
         appState.clearSelection();
-        stepsManager.startOperation(appState.btreap.value.insert(key));
+        stepsManager.startOperation(() => appState.btreap.value.insert(key), { type: 'insert', key });
         if (appState.stepMode.value === 'instant') stepsManager.finishOperation();
     }
 
@@ -41,7 +41,7 @@ export function getBTreapManager(appState, stepsManager) {
         appState.notice.value = null;
         appState.lastAction.value = { type: 'delete', key };
         appState.clearSelection();
-        stepsManager.startOperation(appState.btreap.value.delete(key));
+        stepsManager.startOperation(() => appState.btreap.value.delete(key), { type: 'delete', key });
         if (appState.stepMode.value === 'instant') stepsManager.finishOperation();
     }
 
@@ -65,6 +65,12 @@ export function getBTreapManager(appState, stepsManager) {
         stepsManager.finish(appState.stepMode.value);
     }
 
+    function previousStep() {
+        if (!appState.btreap.value.treapRoot) return;
+        appState.notice.value = null;
+        stepsManager.previousStep(appState.stepMode.value);
+    }
+
     function resetBtreap() {
         if (isBusy()) return;
         const alpha = Number(appState.alphaInput.value);
@@ -77,14 +83,14 @@ export function getBTreapManager(appState, stepsManager) {
         appState.clearSelection();
         appState.notice.value = `Created an empty B-treap with alpha = ${alpha}.`;
         appState.lastAction.value = null;
-        stepsManager.stepLogs.value = [];
-        stepsManager.lastAffects.value = null;
+        stepsManager.resetOperations();
     }
 
     return {
         isBusy,
         insert,
         deleteKey,
+        previousStep,
         nextStep,
         finish,
         resetBtreap,

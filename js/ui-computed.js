@@ -19,6 +19,11 @@ export function getUIComputed(appState, manager, steps) {
 
     const canInsert = computed(() => !manager.isBusy() && validKey(appState.keyInput.value));
     const canDelete = computed(() => !manager.isBusy() && validKey(appState.keyInput.value));
+    const canPreviousStep = computed(() => {
+        // Log updates mark every structural mutation performed by the step engine.
+        steps.stepLogs.value.length;
+        return appState.btreap.value.treapRoot != null;
+    });
     const finishButtonText = computed(() => appState.stepMode.value === 'detailed'
         ? 'Finish phase' : 'Finish operation');
     const visibleLogs = computed(() => selectStepLogs(
@@ -32,6 +37,7 @@ export function getUIComputed(appState, manager, steps) {
         statusText,
         canInsert,
         canDelete,
+        canPreviousStep,
         finishButtonText,
         visibleLogs,
     };

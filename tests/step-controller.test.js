@@ -4,7 +4,7 @@ import { BTreap } from '../js/model/btreap.js';
 import { runOperation } from '../js/model/run-operation.js';
 import { StepController } from '../js/steps/step-controller.js';
 import { phase, detail } from '../js/steps/step-types.js';
-import { assertMatchesDefinition, mulberry32 } from './oracle.js';
+import { assertMatchesDefinition, mulberry32, snapshot } from './oracle.js';
 
 function syntheticOperation(values, events) {
     function* first() {
@@ -70,6 +70,57 @@ test('phase execution batches change notifications', () => {
     notifications = 0;
     controller.nextPhase();
     assert.equal(notifications, 1);
+});
+
+test('replay restores detailed and phase checkpoints and allows continued execution', () => {
+    const values = [];
+    const logs = [];
+    const controller = new StepController({
+        captureState: () => [...values],
+        restoreState: snapshot => values.splice(0, values.length, ...snapshot),
+        onReset: () => { logs.length = 0; },
+        onLog: log => logs.push(log),
+    });
+    controller.start(() => syntheticOperation(values, []));
+    controller.nextDetailed();
+    assert.deepEqual(values, [1]);
+    controller.replay(controller.previousTarget('detailed'));
+    assert.deepEqual(values, []);
+    controller.nextDetailed();
+    controller.nextPhase();
+    assert.deepEqual(values, [1, 2]);
+    controller.replay(controller.previousTarget('phase'));
+    assert.deepEqual(values, []);
+    controller.nextPhase();
+    controller.finishOperation();
+    assert.deepEqual(values, [1, 2, 3]);
+    controller.replay(controller.previousTarget('detailed'));
+    assert.deepEqual(values, [1, 2]);
+    controller.finishOperation();
+    assert.deepEqual(values, [1, 2, 3]);
+    assert.equal(controller.operationResult, 'done');
+    assert.equal(logs.at(-1).text, '2.1 b1');
+});
+
+test('rewinding a real Btreap operation produces the same final state as direct execution', () => {
+    let tree = new BTreap(3);
+    for (let key = 1; key <= 16; key++) runOperation(tree.insert(key));
+    const reference = tree.clone();
+    const controller = new StepController({
+        captureState: () => tree.clone(),
+        restoreState: snapshot => { tree = snapshot.clone(); },
+    });
+    controller.start(() => tree.insert(17));
+    controller.nextPhase();
+    controller.nextDetailed();
+    controller.nextDetailed();
+    controller.replay(controller.previousTarget('phase'));
+    controller.nextDetailed();
+    controller.replay(controller.previousTarget('detailed'));
+    controller.finishOperation();
+    runOperation(reference.insert(17));
+    assert.deepEqual(snapshot(tree), snapshot(reference));
+    assertMatchesDefinition(tree, 'real operation after mixed rewinds');
 });
 
 test('mixed controller modes and direct execution produce identical valid B-treaps', () => {

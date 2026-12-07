@@ -115,8 +115,10 @@ export const BTREAP_CY_STYLE = [
         style: {
             width: 150,
             height: 60,
-            'background-color': '#fbf0e8',
+            'border-width': 2,
+            'border-style': 'solid',
             'border-color': '#e2d3c9',
+            'background-color': '#fbf0e8',
             color: '#74635a',
             events: 'no',
         },

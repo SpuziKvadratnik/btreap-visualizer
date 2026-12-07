@@ -16,7 +16,12 @@ const { createApp, onMounted, watch } = Vue;
 createApp({
     setup() {
         const appState = initAppState();
-        const stepsManager = getStepsManager(renderCy);
+        const stepsManager = getStepsManager(renderCy, {
+            captureState: () => appState.btreap.value.clone(),
+            restoreState: snapshot => appState.replaceBTreap(snapshot.clone()),
+            setAction: action => { appState.lastAction.value = action; },
+            clearSelection: appState.clearSelection,
+        });
         const manager = getBTreapManager(appState, stepsManager);
         const ui = getUIComputed(appState, manager, stepsManager);
 

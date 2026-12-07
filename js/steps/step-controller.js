@@ -2,12 +2,20 @@ const MAX_ACTIONS = 1_000_000;
 
 /** UI-independent interpreter for nested phase/detail generators. */
 export class StepController {
-    constructor({ onChange = () => {}, onLog = () => {} } = {}) {
+    constructor({ onChange = () => {}, onLog = () => {}, onReset = () => {}, captureState = null, restoreState = null } = {}) {
         this.onChange = onChange;
         this.onLog = onLog;
+        this.onReset = onReset;
+        this.captureState = captureState;
+        this.restoreState = restoreState;
         this.frames = [];
         this.active = false;
+        this.started = false;
         this.operationResult = undefined;
+        this.operationFactory = null;
+        this.initialState = null;
+        this.detailCount = 0;
+        this.macroHistory = [];
         this.lastAffects = null;
         this.nextFrameId = 1;
         this.nextLogId = 1;
@@ -27,18 +35,31 @@ export class StepController {
         };
     }
 
-    start(operationIterator) {
-        if (this.active) throw new Error('Cannot start an operation while another is active');
-        if (!operationIterator || typeof operationIterator.next !== 'function') {
-            throw new Error('An operation generator is required');
-        }
-        this.frames = [this.makeFrame(operationIterator, null, null, [])];
+    initializeRun(iterator, eventType) {
+        this.frames = [this.makeFrame(iterator, null, null, [])];
         this.active = true;
         this.operationResult = undefined;
         this.lastAffects = null;
+        this.detailCount = 0;
+        this.macroHistory = [];
         this.nextLogId = 1;
-        this.notify('start');
+        this.onReset();
+        this.notify(eventType);
         this.settle();
+    }
+
+    start(operationOrFactory) {
+        if (this.active) throw new Error('Cannot start an operation while another is active');
+        const factory = typeof operationOrFactory === 'function'
+            ? operationOrFactory : () => operationOrFactory;
+        const iterator = factory();
+        if (!iterator || typeof iterator.next !== 'function') {
+            throw new Error('An operation generator is required');
+        }
+        this.operationFactory = factory;
+        this.initialState = this.captureState ? this.captureState() : null;
+        this.started = true;
+        this.initializeRun(iterator, 'start');
     }
 
     get currentMacroFrame() {
@@ -50,6 +71,45 @@ export class StepController {
 
     get currentPhaseLabel() {
         return this.currentMacroFrame?.phase.label ?? null;
+    }
+
+    previousTarget(mode) {
+        if (mode === 'instant') return 0;
+        if (!this.started) return null;
+        if (mode === 'detailed') return this.detailCount > 0 ? this.detailCount - 1 : null;
+        if (mode !== 'phase') throw new Error(`Unknown step mode: ${mode}`);
+        if (this.macroHistory.length === 0) return null;
+
+        const current = this.currentMacroFrame;
+        if (!current) return this.macroHistory[this.macroHistory.length - 1].startDetailCount;
+        const index = this.macroHistory.findIndex(entry =>
+            entry.path.length === current.path.length && entry.path.every((part, i) => part === current.path[i])
+        );
+        if (index < 0) throw new Error('Current macro phase is missing from history');
+        const currentStart = this.macroHistory[index].startDetailCount;
+        if (this.detailCount > currentStart) return currentStart;
+        return index > 0 ? this.macroHistory[index - 1].startDetailCount : null;
+    }
+
+    replay(targetDetailCount) {
+        if (!this.started || !this.operationFactory) throw new Error('No operation is available to rewind');
+        if (typeof this.restoreState !== 'function') throw new Error('State restoration is not configured');
+        if (!Number.isInteger(targetDetailCount) || targetDetailCount < 0 || targetDetailCount > this.detailCount) {
+            throw new Error(`Invalid rewind target: ${targetDetailCount}`);
+        }
+        return this.batched(() => {
+            this.restoreState(this.initialState);
+            this.initializeRun(this.operationFactory(), 'replay');
+            this.guarded(() => {
+                if (this.detailCount === targetDetailCount || !this.active) return 'replayed';
+                this.nextDetailed();
+                return null;
+            });
+            if (this.detailCount !== targetDetailCount) {
+                throw new Error(`Operation ended before rewind target ${targetDetailCount}`);
+            }
+            return 'replayed';
+        });
     }
 
     addLog(step, path, type) {
@@ -104,6 +164,9 @@ export class StepController {
             this.frames.push(this.makeFrame(
                 step.body[Symbol.iterator](), frame, step, pendingDetail.path
             ));
+            if (step.macro) {
+                this.macroHistory.push({ path: [...pendingDetail.path], startDetailCount: this.detailCount });
+            }
             this.addLog(step, pendingDetail.path, 'phase');
             if (step.affects) this.lastAffects = step.affects;
             this.notify('phaseStart', false);
@@ -117,6 +180,7 @@ export class StepController {
 
         frame.pendingDetail = null;
         step.apply();
+        this.detailCount++;
         this.addLog(step, pendingDetail.path, 'detail');
         this.lastAffects = step.affects ?? null;
         this.notify('detail');

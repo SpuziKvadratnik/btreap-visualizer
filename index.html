@@ -50,6 +50,9 @@
                     <option value="detailed">detailed</option>
                     <option value="instant">instant</option>
                 </select>
+                <button id="previous-step" type="button" @click="previousStep" :disabled="!canPreviousStep">
+                    Previous step
+                </button>
                 <button id="next-step" type="button" @click="nextStep" :disabled="!stepping">
                     Next step
                 </button>

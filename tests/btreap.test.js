@@ -4,7 +4,7 @@ import { BTreap } from '../js/model/btreap.js';
 import { runOperation } from '../js/model/run-operation.js';
 import { StepController } from '../js/steps/step-controller.js';
 import { sha256Hex } from '../js/model/priority.js';
-import { assertMatchesDefinition, assertCanonicalSnapshot, mulberry32 } from './oracle.js';
+import { assertMatchesDefinition, assertCanonicalSnapshot, mulberry32, snapshot } from './oracle.js';
 
 function insert(tree, key) { return runOperation(tree.insert(key)); }
 function remove(tree, key) { return runOperation(tree.delete(key)); }
@@ -50,6 +50,25 @@ test('lookup returns actual present nodes and null for absent keys', () => {
     assert.equal(remove(tree, 99), false);
     assert.equal(tree.lookup(99), null);
     assertMatchesDefinition(tree, 'lookup after direct and stepped operations');
+});
+
+test('clone preserves the exact structure without sharing mutable state', () => {
+    const original = new BTreap(3);
+    for (let key = 1; key <= 20; key++) insert(original, key);
+    const cloned = original.clone();
+    assert.deepEqual(snapshot(cloned), snapshot(original));
+    assertMatchesDefinition(cloned, 'deep clone');
+    assert.notEqual(cloned.treapRoot, original.treapRoot);
+    for (const key of [1, 5, 10, 20]) {
+        assert.notEqual(cloned.lookup(key), original.lookup(key));
+        assert.equal(cloned.btreapNodes.get(cloned.lookup(key).btreapLocation).treapNodes.get(key), cloned.lookup(key));
+    }
+    const originalSnapshot = snapshot(original);
+    remove(original, 5);
+    assert.equal(original.lookup(5), null);
+    assert.equal(cloned.lookup(5)?.key, 5);
+    assert.notDeepEqual(snapshot(original), originalSnapshot);
+    assertMatchesDefinition(original, 'original after cloned-state independence');
 });
 
 test('sequential operations and duplicates satisfy the independent definition', () => {
