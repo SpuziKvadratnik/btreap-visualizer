@@ -64,7 +64,7 @@
             <aside id="step-log" class="step-log" aria-label="Step log">
                 <h2>Step Log</h2>
                 <div v-for="log in stepLogs" :key="log.id" class="step-log-entry"
-                    :style="{ paddingLeft: `${log.level * 16}px` }">
+                    :class="`log-${log.type}`" :style="{ paddingLeft: `${log.level * 16}px` }">
                     {{ log.text }}
                 </div>
             </aside>
