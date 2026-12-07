@@ -71,9 +71,11 @@
                         <option value="instant">instant</option>
                     </select>
                 </div>
-                <div v-for="log in visibleLogs" :key="log.id" class="step-log-entry"
-                    :class="`log-${log.type}`" :style="{ paddingLeft: `${log.level * 16}px` }">
-                    {{ log.text }}
+                <div class="step-log-entries">
+                    <div v-for="log in visibleLogs" :key="log.id" class="step-log-entry"
+                        :class="`log-${log.type}`" :style="{ paddingLeft: `${log.level * 16}px` }">
+                        {{ log.text }}
+                    </div>
                 </div>
             </aside>
 

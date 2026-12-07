@@ -37,8 +37,15 @@ export function getStepsManager(renderCy, {
                 if (instance === controller) stepLogs.value = logs;
             },
             onLog(log) {
-                logHistories.get(instance).push(log);
-                if (instance === controller) stepLogs.value.push(log);
+                const logs = logHistories.get(instance);
+                if (instance === controller) {
+                    if (stepLogs.value !== logs) stepLogs.value = logs;
+                    // Appending through Vue's reactive ref also appends to the
+                    // shared raw history, exactly once, and notifies the view.
+                    stepLogs.value.push(log);
+                } else {
+                    logs.push(log);
+                }
             },
             onChange(event) {
                 if (instance === controller) syncView(event);
