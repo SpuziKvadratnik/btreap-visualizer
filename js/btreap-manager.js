@@ -46,10 +46,10 @@ export function getBTreapManager(appState, stepsManager) {
     }
 
     function nextStep() {
-        if (!isBusy()) return;
+        if (!stepsManager.hasNextStep.value) return;
         appState.notice.value = null;
         if (appState.stepMode.value === 'instant') {
-            stepsManager.finishOperation();
+            stepsManager.nextStep('instant');
             return;
         }
         stepsManager.nextStep(appState.stepMode.value);

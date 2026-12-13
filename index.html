@@ -53,7 +53,7 @@
                 <button id="previous-step" type="button" @click="previousStep" :disabled="!canPreviousStep">
                     Previous step
                 </button>
-                <button id="next-step" type="button" @click="nextStep" :disabled="!stepping">
+                <button id="next-step" type="button" @click="nextStep" :disabled="!canNextStep">
                     Next step
                 </button>
             </div>

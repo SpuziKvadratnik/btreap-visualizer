@@ -19,6 +19,7 @@ export function getUIComputed(appState, manager, steps) {
 
     const canInsert = computed(() => !manager.isBusy() && validKey(appState.keyInput.value));
     const canDelete = computed(() => !manager.isBusy() && validKey(appState.keyInput.value));
+    const canNextStep = computed(() => steps.hasNextStep.value);
     const canPreviousStep = computed(() => {
         // Log updates mark every structural mutation performed by the step engine.
         steps.stepLogs.value.length;
@@ -35,6 +36,7 @@ export function getUIComputed(appState, manager, steps) {
         statusText,
         canInsert,
         canDelete,
+        canNextStep,
         canPreviousStep,
         visibleLogs,
     };

@@ -16,6 +16,8 @@ export function getStepsManager(renderCy, {
     const logHistories = new WeakMap();
     const operationActions = new WeakMap();
     const previousControllers = [];
+    const redoControllers = [];
+    const hasNextStep = ref(false);
 
     function syncView(event = { affectsRendering: true, type: 'sync' }) {
         stepLogs.value = logHistories.get(controller) ?? [];
@@ -23,6 +25,7 @@ export function getStepsManager(renderCy, {
         operationResult.value = controller.operationResult;
         lastAffects.value = controller.lastAffects;
         currentPhaseLabel.value = controller.currentPhaseLabel;
+        hasNextStep.value = controller.active || redoControllers.length > 0;
         if (event.affectsRendering || event.type === 'start') renderCy({ event });
     }
 
@@ -59,6 +62,7 @@ export function getStepsManager(renderCy, {
 
     function startOperation(operationOrFactory, action) {
         if (controller.active) throw new Error('Cannot start steps while busy');
+        redoControllers.length = 0;
         if (controller.started) previousControllers.push(controller);
         controller = createController();
         operationActions.set(controller, action);
@@ -67,6 +71,13 @@ export function getStepsManager(renderCy, {
     }
 
     function nextStep(mode) {
+        if (!controller.active && redoControllers.length > 0) {
+            if (controller.started) previousControllers.push(controller);
+            const next = redoControllers.pop();
+            switchController(next);
+            next.replay(0);
+        }
+        if (mode === 'instant') return finishOperation();
         if (mode === 'phase') return controller.nextPhase();
         if (mode === 'detailed') return controller.nextDetailed();
         throw new Error(`Unknown step mode: ${mode}`);
@@ -85,6 +96,7 @@ export function getStepsManager(renderCy, {
         clearSelection();
         if (mode === 'instant') {
             if (previousControllers.length > 0) {
+                redoControllers.push(controller);
                 // The current operation's initial snapshot is the previous
                 // operation's completed state, so no replay is needed here.
                 restoreState(controller.initialState);
@@ -98,6 +110,7 @@ export function getStepsManager(renderCy, {
         let target = controller.previousTarget(mode);
         if (target == null) {
             if (previousControllers.length > 0) {
+                redoControllers.push(controller);
                 switchController(previousControllers.pop());
                 target = controller.previousTarget(mode);
             }
@@ -110,6 +123,7 @@ export function getStepsManager(renderCy, {
 
     function resetOperations() {
         previousControllers.length = 0;
+        redoControllers.length = 0;
         controller = createController();
         setAction(null);
         syncView();
@@ -121,6 +135,7 @@ export function getStepsManager(renderCy, {
         lastAffects,
         operationResult,
         currentPhaseLabel,
+        hasNextStep,
         startOperation,
         nextStep,
         finishOperation,
