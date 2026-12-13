@@ -88,6 +88,30 @@ test('phase and detailed undo can be continued after completion', () => {
     assertMatchesDefinition(state.tree(), 'phase and detailed undo/redo');
 });
 
+test('repeated phase undo skips empty checkpoints and still supports forward replay', () => {
+    const state = setup();
+    for (const key of [1, 2, 3]) insert(state, key);
+    const phases = [];
+    for (let index = 0; index < 6; index++) {
+        state.manager.previousStep('phase');
+        phases.push(state.manager.currentPhaseLabel.value);
+    }
+    assert.deepEqual(phases, [
+        'Flush dirty links',
+        'Rebuild top level',
+        'Assign leader and perform promotions',
+        'Update ancestor sizes',
+        'Restore Treap heap order',
+        'Insert 3 as a Treap leaf',
+    ]);
+    // Crossing into the preceding operation must not become stuck either.
+    state.manager.previousStep('phase');
+    assert.equal(state.manager.currentPhaseLabel.value, 'Flush dirty links');
+    drain(state, 'phase');
+    assertKeys(state, [1, 2, 3]);
+    assertMatchesDefinition(state.tree(), 'repeated phase undo over empty phases');
+});
+
 test('forward operations continue across operation boundaries in every mode', () => {
     for (const mode of ['phase', 'detailed']) {
         const state = setup();

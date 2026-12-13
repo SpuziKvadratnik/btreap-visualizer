@@ -83,14 +83,35 @@ export class StepController {
         if (this.macroHistory.length === 0) return null;
 
         const current = this.currentMacroFrame;
-        if (!current) return this.macroHistory[this.macroHistory.length - 1].startDetailCount;
+        if (!current) {
+            const lastIndex = this.macroHistory.length - 1;
+            const lastStart = this.macroHistory[lastIndex].startDetailCount;
+            if (lastStart < this.detailCount) return lastStart;
+            // A completed operation can end with empty phases.  Skip all of
+            // them instead of replaying the completed state's final index.
+            for (let i = lastIndex - 1; i >= 0; i--) {
+                if (this.macroHistory[i].startDetailCount < this.detailCount) {
+                    return this.macroHistory[i].startDetailCount;
+                }
+            }
+            return null;
+        }
         const index = this.macroHistory.findIndex(entry =>
             entry.path.length === current.path.length && entry.path.every((part, i) => part === current.path[i])
         );
         if (index < 0) throw new Error('Current macro phase is missing from history');
         const currentStart = this.macroHistory[index].startDetailCount;
         if (this.detailCount > currentStart) return currentStart;
-        return index > 0 ? this.macroHistory[index - 1].startDetailCount : null;
+
+        // At a phase boundary, find the previous phase that began strictly
+        // before this checkpoint.  Empty phases can share an index and would
+        // otherwise cause an infinite rewind to the same state.
+        for (let i = index - 1; i >= 0; i--) {
+            if (this.macroHistory[i].startDetailCount < currentStart) {
+                return this.macroHistory[i].startDetailCount;
+            }
+        }
+        return null;
     }
 
     replay(targetDetailCount) {
