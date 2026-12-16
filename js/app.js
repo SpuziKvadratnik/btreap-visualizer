@@ -39,6 +39,25 @@ createApp({
             });
         }
 
+        function fitPanels() {
+            for (const cy of [treapCy, btreapCy]) {
+                cy.resize();
+                cy.fit(undefined, C.CY_PADDING);
+            }
+        }
+
+        // Wait for Vue to finish sizing the panels and fit once per action,
+        // including steps that only update the log.
+        let fitPending = false;
+        function scheduleFit() {
+            if (fitPending) return;
+            fitPending = true;
+            Vue.nextTick(() => {
+                fitPending = false;
+                fitPanels();
+            });
+        }
+
         function renderCy({ preserveViewport = false } = {}) {
             if (!treapCy || !btreapCy) return;
             const treapViewport = preserveViewport
@@ -48,12 +67,14 @@ createApp({
                 ? { zoom: btreapCy.zoom(), pan: { ...btreapCy.pan() } }
                 : null;
 
-            renderTreap(appState, treapCy, stepsManager.lastAffects.value, { fit: !preserveViewport });
-            renderBTreap(appState, btreapCy, stepsManager.lastAffects.value, { fit: !preserveViewport });
+            renderTreap(appState, treapCy, stepsManager.lastAffects.value, { fit: false });
+            renderBTreap(appState, btreapCy, stepsManager.lastAffects.value, { fit: false });
 
             if (preserveViewport) {
                 treapCy.viewport(treapViewport);
                 btreapCy.viewport(btreapViewport);
+            } else {
+                scheduleFit();
             }
             syncSelection(treapCy, btreapCy, appState);
         }
@@ -77,12 +98,7 @@ createApp({
             setupSelection(treapCy, btreapCy, appState);
             renderCy();
 
-            const resizeObserver = new ResizeObserver(() => {
-                treapCy.resize();
-                btreapCy.resize();
-                treapCy.fit(undefined, C.CY_PADDING);
-                btreapCy.fit(undefined, C.CY_PADDING);
-            });
+            const resizeObserver = new ResizeObserver(fitPanels);
             resizeObserver.observe(document.getElementById(C.TREAP_CY_DOM));
             resizeObserver.observe(document.getElementById(C.BTREAP_CY_DOM));
         });
@@ -91,6 +107,10 @@ createApp({
             ...appState,
             ...stepsManager,
             ...manager,
+            insert() { manager.insert(); scheduleFit(); },
+            deleteKey() { manager.deleteKey(); scheduleFit(); },
+            nextStep() { manager.nextStep(); scheduleFit(); },
+            previousStep() { manager.previousStep(); scheduleFit(); },
             ...ui,
         };
     },
