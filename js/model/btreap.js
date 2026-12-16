@@ -8,6 +8,27 @@ function assert(condition, message = 'Assertion failed') {
     if (!condition) throw new Error(message);
 }
 
+function blockName(label) {
+    if (label == null) return 'NIL';
+    return label === ROOT_LABEL ? 'root block' : `block (${parseBlockLabel(label).join(', ')})`;
+}
+
+function updateMessage(field, before, after) {
+    return before === after ? `Keep ${field} at ${before}` : `Update ${field} from ${before} to ${after}`;
+}
+
+function sizeUpdate(node, size) {
+    return updateMessage(`size of node ${node.key}`, `(${node.size.join(', ')})`, `(${size.join(', ')})`);
+}
+
+function leaderUpdate(node, leader) {
+    return updateMessage(`leader of node ${node.key}`, node.leader ?? 'NIL', leader ?? 'NIL');
+}
+
+function pointerUpdate(field, before, after) {
+    return updateMessage(field, blockName(before), blockName(after));
+}
+
 export class BTreap {
     constructor(alpha) {
         if (!Number.isInteger(alpha) || alpha <= 2) throw new Error('alpha must be greater than 2');
@@ -82,15 +103,18 @@ export class BTreap {
 
     *updateSizeInternal(v, d) {
         if (v == null) return;
-        yield detail(`Update size of ${v.key}${d ? `, excluding ${d.key}` : ''}`, () => {
-            const oldRank = this.rank(v);
-            const m = Math.max(this.rank(v.left), this.rank(v.right));
-            const own = v === d ? 0 : 1;
-            const c = own + this.getVirtualRankCount(v.left, m, d) + this.getVirtualRankCount(v.right, m, d);
-            if (v === d) v.size = [m, c];
-            else if (v === this.treapRoot && c > 1) v.size = [m + 1, 1];
-            else if (v === this.treapRoot || c < this.alpha) v.size = [m, c];
-            else v.size = [m + 1, 1];
+        const oldRank = this.rank(v);
+        const m = Math.max(this.rank(v.left), this.rank(v.right));
+        const own = v === d ? 0 : 1;
+        const c = own + this.getVirtualRankCount(v.left, m, d) + this.getVirtualRankCount(v.right, m, d);
+        let size;
+        if (v === d) size = [m, c];
+        else if (v === this.treapRoot && c > 1) size = [m + 1, 1];
+        else if (v === this.treapRoot || c < this.alpha) size = [m, c];
+        else size = [m + 1, 1];
+        const exclusion = d ? `, excluding node ${d.key}` : '';
+        yield detail(sizeUpdate(v, size) + exclusion, () => {
+            v.size = size;
             this.markDirty(v);
             if (v !== d && this.rank(v) !== oldRank) {
                 this.markDirty(v.left);
@@ -133,7 +157,7 @@ export class BTreap {
             yield* this.ensureRootBTreapNode();
         }
         const xPrime = this.childBelow(leader, x);
-        yield detail(`Set leader of ${x.key} to ${leader.key}`, () => {
+        yield detail(leaderUpdate(x, leader.key), () => {
             x.leader = leader.key;
             this.markDirty(x);
         }, focus([x.key, leader.key]));
@@ -143,8 +167,8 @@ export class BTreap {
     *refreshSizeCountAtCurrentRank(w) {
         const r = this.rank(w);
         assert(Math.max(this.rank(w.left), this.rank(w.right)) <= r);
-        yield detail(`Refresh count of ${w.key} at rank ${r}`, () => {
-            const c = 1 + this.getRankCount(w.left, r) + this.getRankCount(w.right, r);
+        const c = 1 + this.getRankCount(w.left, r) + this.getRankCount(w.right, r);
+        yield detail(updateMessage(`count of node ${w.key} at rank ${r}`, this.count(w), c), () => {
             w.size = [r, c];
             this.markDirty(w);
         }, focus([w.key]));
@@ -213,7 +237,7 @@ export class BTreap {
         assert(this.btreapNodes.has(label), `Missing block ${label}`);
         const b = this.btreapNodes.get(label);
         assert(b.treapNodes.has(w.key));
-        yield detail(`Detach ${w.key} from ${label}`, () => {
+        yield detail(`Remove node ${w.key} from ${blockName(label)}`, () => {
             b.treapNodes.delete(w.key);
             w.btreapLocation = null;
             this.markBTreapNodeDirty(label);
@@ -225,7 +249,7 @@ export class BTreap {
     *detachAtLabel(label, w) {
         if (label == null || !this.btreapNodes.has(label)) return;
         const b = this.btreapNodes.get(label);
-        yield detail(`Detach ${w.key} from stored block ${label}`, () => {
+        yield detail(`Remove node ${w.key} from ${blockName(label)}`, () => {
             if (b.treapNodes.has(w.key)) {
                 b.treapNodes.delete(w.key);
                 w.btreapLocation = null;
@@ -240,7 +264,7 @@ export class BTreap {
         assert(this.rank(w) + 1 === i);
         yield* this.detach(w);
         const b = yield* this.ensureLeaderNode(leader, i);
-        yield detail(`Set leader of ${w.key} to ${leader.key} and relocate to ${b.label}`, () => {
+        yield detail(`${leaderUpdate(w, leader.key)} and move node ${w.key} to ${blockName(b.label)}`, () => {
             w.leader = leader.key;
             b.treapNodes.set(w.key, w);
             w.btreapLocation = b.label;
@@ -295,7 +319,7 @@ export class BTreap {
             for (const w of [...b.treapNodes.values()]) yield* this.placeByRank(w);
         }
         if (this.btreapNodes.has(label) && this.btreapNodes.get(label).treapNodes.size === 0) {
-            yield detail(`Remove empty B-treap block ${label}`, () => {
+            yield detail(`Remove empty ${blockName(label)}`, () => {
                 this.btreapNodes.delete(label);
             }, focus([v.key], [label]));
         }
@@ -416,7 +440,7 @@ export class BTreap {
                 const own = this.locationOf(v);
                 const field = `${side}BtreapChild`;
                 const childLabel = c == null || this.locationOf(c) === own ? null : this.locationOf(c);
-                yield detail(`Repair ${side} abstract child of ${v.key}`, () => {
+                yield detail(pointerUpdate(`${side} abstract pointer of node ${v.key}`, v[field], childLabel), () => {
                     v[field] = childLabel;
                     if (childLabel != null) this.markBTreapNodeDirty(childLabel);
                 }, focus([v.key, ...(c ? [c.key] : [])], childLabel ? [childLabel] : []));
@@ -432,13 +456,13 @@ export class BTreap {
                 const leader = this.treapLookup(leaderKey);
                 assert(leader != null);
                 const parentLabel = this.locationOf(leader);
-                yield detail(`Repair parent label of ${label}`, () => {
+                yield detail(pointerUpdate(`parent pointer of ${blockName(label)}`, b.parentLabel, parentLabel), () => {
                     b.parentLabel = parentLabel;
                     assert(this.btreapNodes.has(parentLabel));
                 }, focus([leaderKey], [label, parentLabel]));
             }
         }
-        yield detail('Clear dirty-node sets', () => {
+        yield detail('Clear temporary update markers', () => {
             this.dirtyTreapNodes.clear();
             this.dirtyBtreapNodes.clear();
         });
@@ -478,7 +502,7 @@ export class BTreap {
         while (u.parent != null && u.priority < u.parent.priority) {
             const p = u.parent;
             const direction = u === p.left ? 'right' : 'left';
-            yield detail(`${direction === 'right' ? 'Right' : 'Left'} rotate at ${p.key}`, () => {
+            yield detail(`Perform a ${direction} rotation at node ${p.key}`, () => {
                 if (direction === 'right') this.rightRotate(p);
                 else this.leftRotate(p);
             }, focus([u.key, p.key]));
@@ -509,7 +533,7 @@ export class BTreap {
 
     *promoteInsertedNode(u) {
         if (u.parent != null) {
-            yield detail(`Initialize leader of ${u.key} from parent ${u.parent.key}`, () => {
+            yield detail(`${leaderUpdate(u, u.parent.leader)} using parent ${u.parent.key}`, () => {
                 u.leader = u.parent.leader;
             }, focus([u.key, u.parent.key]));
         }
@@ -531,9 +555,9 @@ export class BTreap {
         yield phase('Update ancestor sizes', this.updateInsertAncestors(u), { macro: true });
         yield phase('Update frontiers and relocate nodes', this.updateInsertFrontiers(u), { macro: true });
         yield phase('Assign leader and perform promotions', this.promoteInsertedNode(u), { macro: true });
-        yield phase('Reconcile dirty placements', this.reconcileDirtyPlacements(), { macro: true });
-        yield phase('Rebuild top level', this.rebuildTopLevel(this.treapRoot, this.rank(this.treapRoot)), { macro: true });
-        yield phase('Flush dirty links', this.flushDirtyLinks(), { macro: true });
+        yield phase('Correct node placements in B-treap blocks', this.reconcileDirtyPlacements(), { macro: true });
+        yield phase('Rebuild the top level of the B-treap', this.rebuildTopLevel(this.treapRoot, this.rank(this.treapRoot)), { macro: true });
+        yield phase('Update abstract child and parent pointers', this.flushDirtyLinks(), { macro: true });
         return true;
     }
 
@@ -547,7 +571,7 @@ export class BTreap {
         let v = w.parent;
         while (v !== wLeader) {
             assert(v != null && this.rank(v) === level);
-            yield detail(`Decrement count of ${v.key} at rank ${level}`, () => {
+            yield detail(`Decrease count of node ${v.key} at rank ${level} from ${this.count(v)} to ${this.count(v) - 1}`, () => {
                 v.size = [level, this.count(v) - 1];
                 this.markDirty(v);
             }, focus([v.key]));
@@ -564,7 +588,7 @@ export class BTreap {
             yield* tree.detach(wLeader);
             const destination = yield* tree.ensureLeaderNode(p, oldRank);
             for (const c of [wLeader.left, wLeader.right]) yield* tree.relocateRankSubtree(c, p, oldRank);
-            yield detail(`Set demoted size of ${wLeader.key} to (${level}, ${tree.alpha - 1})`, () => {
+            yield detail(sizeUpdate(wLeader, [level, tree.alpha - 1]), () => {
                 wLeader.size = [level, tree.alpha - 1];
             }, focus([wLeader.key]));
             yield* tree.moveToLeader(wLeader, p, oldRank);
@@ -606,7 +630,7 @@ export class BTreap {
             else { x = u.right; rotation = 'left'; }
             const changesRoot = u === this.treapRoot;
             const xStoredLabel = x.btreapLocation;
-            yield detail(`${rotation === 'left' ? 'Left' : 'Right'} rotate ${u.key} downward`, () => {
+            yield detail(`Perform a ${rotation} rotation to move node ${u.key} down`, () => {
                 if (rotation === 'left') this.leftRotate(u);
                 else this.rightRotate(u);
                 context.rotationPartners.push(x);
@@ -700,7 +724,7 @@ export class BTreap {
                 const b = this.btreapNodes.get(label);
                 for (const w of [...b.treapNodes.values()]) yield* this.placeByRank(w);
                 if (this.btreapNodes.has(label) && this.btreapNodes.get(label).treapNodes.size === 0) {
-                    yield detail(`Remove orphaned empty block ${label}`, () => {
+                    yield detail(`Remove orphaned empty ${blockName(label)}`, () => {
                         this.btreapNodes.delete(label);
                     }, focus([], [label]));
                 }
@@ -736,7 +760,7 @@ export class BTreap {
         for (const label of [...this.btreapNodes.keys()]) {
             const b = this.btreapNodes.get(label);
             if (label !== this.btreapRoot && b.treapNodes.size === 0) {
-                yield detail(`Delete empty block ${label}`, () => { this.btreapNodes.delete(label); }, focus([], [label]));
+                yield detail(`Remove empty ${blockName(label)}`, () => { this.btreapNodes.delete(label); }, focus([], [label]));
             }
         }
     }
@@ -765,17 +789,17 @@ export class BTreap {
                 context.rotationPartners, initialRank, oldLeader, context.demoted
             ), { macro: true });
         }
-        yield phase('Rehome orphaned blocks and reconcile placements', (function* (tree) {
+        yield phase('Reassign orphaned blocks and correct node placements', (function* (tree) {
             yield* tree.rehomeOrphanedShells();
             yield* tree.reconcileDirtyPlacements();
         })(this), { macro: true });
         const r = this.treapRoot;
-        yield phase('Rebuild top level and remove empty blocks', (function* (tree) {
+        yield phase('Rebuild the top level and remove empty blocks', (function* (tree) {
             yield detail(`Set leader of root ${r.key} to NIL`, () => { r.leader = null; }, focus([r.key]));
             yield* tree.rebuildTopLevel(r, tree.rank(r));
             yield* tree.finishDeletionCleanup();
         })(this), { macro: true });
-        yield phase('Flush dirty links', this.flushDirtyLinks(), { macro: true });
+        yield phase('Update abstract child and parent pointers', this.flushDirtyLinks(), { macro: true });
         return true;
     }
 

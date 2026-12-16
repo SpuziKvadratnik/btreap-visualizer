@@ -22,13 +22,13 @@ test('detailed log mode retains phases and every substep', () => {
 test('instant log mode shows exactly one completed operation summary', () => {
     const visible = selectStepLogs(logs, 'instant', { type: 'insert', key: 5 }, true);
     assert.equal(visible.length, 1);
-    assert.equal(visible[0].text, 'performed insert on key 5');
+    assert.equal(visible[0].text, 'Inserted key 5');
     assert.equal(visible[0].level, 0);
 });
 
 test('instant log mode distinguishes active operations and empty histories', () => {
     assert.equal(selectStepLogs(logs, 'instant', { type: 'delete', key: -3 }, false)[0].text,
-        'performing delete on key -3');
+        'Deleting key -3');
     assert.deepEqual(selectStepLogs(logs, 'instant', null, false), []);
     assert.throws(() => selectStepLogs(logs, 'invalid', null, false));
 });

@@ -1,11 +1,14 @@
 export function selectStepLogs(logs, mode, action, completed) {
     if (mode === 'instant') {
         if (!action) return [];
+        const verb = action.type === 'insert'
+            ? (completed ? 'Inserted' : 'Inserting')
+            : (completed ? 'Deleted' : 'Deleting');
         return [{
             id: `operation-summary:${action.type}:${action.key}:${completed}`,
             type: 'instant',
             level: 0,
-            text: `${completed ? 'performed' : 'performing'} ${action.type} on key ${action.key}`,
+            text: `${verb} key ${action.key}`,
         }];
     }
     if (mode === 'phase') {

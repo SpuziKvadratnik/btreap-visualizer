@@ -102,6 +102,27 @@ test('replay restores detailed and phase checkpoints and allows continued execut
     assert.equal(logs.at(-1).text, '2.1 b1');
 });
 
+test('detailed logs distinguish changes from unchanged values and replay consistently', () => {
+    let tree = new BTreap(3);
+    for (const key of [1, 2]) runOperation(tree.insert(key));
+    const messages = [];
+    const controller = new StepController({
+        captureState: () => tree.clone(),
+        restoreState: snapshot => { tree = snapshot.clone(); },
+        onLog: entry => messages.push(entry.text),
+        onReset: () => { messages.length = 0; },
+    });
+    controller.start(() => tree.insert(3));
+    controller.finishOperation();
+    const original = [...messages];
+    assert.ok(messages.some(text => text.endsWith('Update size of node 3 from (0, 1) to (0, 2)')));
+    assert.ok(messages.some(text => text.endsWith('Keep size of node 2 at (0, 1)')));
+    assert.ok(messages.some(text => text.endsWith('Update leader of node 3 from NIL to 1')));
+    controller.replay(controller.previousTarget('phase'));
+    controller.finishOperation();
+    assert.deepEqual(messages, original);
+});
+
 test('rewinding a real Btreap operation produces the same final state as direct execution', () => {
     let tree = new BTreap(3);
     for (let key = 1; key <= 16; key++) runOperation(tree.insert(key));

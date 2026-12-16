@@ -97,8 +97,8 @@ test('repeated phase undo skips empty checkpoints and still supports forward rep
         phases.push(state.manager.currentPhaseLabel.value);
     }
     assert.deepEqual(phases, [
-        'Flush dirty links',
-        'Rebuild top level',
+        'Update abstract child and parent pointers',
+        'Rebuild the top level of the B-treap',
         'Assign leader and perform promotions',
         'Update ancestor sizes',
         'Restore Treap heap order',
@@ -106,7 +106,7 @@ test('repeated phase undo skips empty checkpoints and still supports forward rep
     ]);
     // Crossing into the preceding operation must not become stuck either.
     state.manager.previousStep('phase');
-    assert.equal(state.manager.currentPhaseLabel.value, 'Flush dirty links');
+    assert.equal(state.manager.currentPhaseLabel.value, 'Update abstract child and parent pointers');
     drain(state, 'phase');
     assertKeys(state, [1, 2, 3]);
     assertMatchesDefinition(state.tree(), 'repeated phase undo over empty phases');
