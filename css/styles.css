@@ -87,6 +87,46 @@ body {
     font-weight: 600;
 }
 
+.view-controls,
+.priority-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.view-controls {
+    flex-wrap: wrap;
+}
+
+.priority-control {
+    position: relative;
+}
+
+.priority-info {
+    width: 21px;
+    height: 21px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    font: bold 15px Georgia, serif;
+    background: var(--surface);
+}
+
+#priority-tip {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10;
+    width: min(260px, 85vw);
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 3px 12px #4d2f221a;
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
 .advanced-control {
     display: flex;
     align-items: center;

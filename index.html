@@ -15,10 +15,27 @@
     <div id="app" v-cloak>
         <header class="header-bar">
             <h1>B-treap Visualizer</h1>
-            <label class="advanced-control" for="advanced-view-toggle">
-                <input id="advanced-view-toggle" type="checkbox" v-model="advancedView" />
-                Advanced View
-            </label>
+            <div class="view-controls">
+                <div class="priority-control">
+                    <button class="priority-info" type="button" aria-label="About normalized priorities"
+                        aria-controls="priority-tip" :aria-expanded="showPriorityTip"
+                        @click="showPriorityTip = !showPriorityTip" @blur="showPriorityTip = false"
+                        @keydown.esc="showPriorityTip = false">i</button>
+                    <div id="priority-tip" v-show="showPriorityTip">
+                        Advanced View shows priorities in order, starting at 0 for the smallest.
+                        These numbers can change as keys are added or removed. Actual priorities stay the same.
+                    </div>
+                    <label class="advanced-control" for="normalize-priorities">
+                        <input id="normalize-priorities" type="checkbox" v-model="normalizePriorities"
+                            :disabled="!advancedView" />
+                        Normalize priorities
+                    </label>
+                </div>
+                <label class="advanced-control" for="advanced-view-toggle">
+                    <input id="advanced-view-toggle" type="checkbox" v-model="advancedView" />
+                    Advanced View
+                </label>
+            </div>
         </header>
 
         <section class="controls" aria-label="B-treap operations">

@@ -20,9 +20,10 @@ function shortPriority(priority) {
     return text.length > 12 ? `${text.slice(0, 12)}…` : text;
 }
 
-function treapLabel(node, advanced) {
+function treapLabel(node, advanced, normalizedPriority) {
     if (!advanced) return String(node.key);
-    return `Key: ${node.key}\nPriority: ${shortPriority(node.priority)}\nRank: ${node.size[0]}  Count: ${node.size[1]}\nLeader: ${node.leader ?? 'NIL'}`;
+    const priority = normalizedPriority ?? shortPriority(node.priority);
+    return `Key: ${node.key}\nPriority: ${priority}\nRank: ${node.size[0]}  Count: ${node.size[1]}\nLeader: ${node.leader ?? 'NIL'}`;
 }
 
 function fitTextIntoNode(cy, ctx, selector = 'node') {
@@ -78,8 +79,15 @@ export function renderTreap(appState, cy, affects = null, { fit = true } = {}) {
     }
     collect(tree.treapRoot, 0, new Set());
 
+    const advanced = appState.advancedView.value;
+    const priorities = new Map();
+    if (advanced && appState.normalizePriorities.value) {
+        const values = [...new Set(ordered.map(node => node.priority))];
+        values.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+        values.forEach((value, index) => priorities.set(value, index));
+    }
+
     ordered.forEach((node, index) => {
-        const advanced = appState.advancedView.value;
         const width = advanced ? C.TREAP_ADVANCED_WIDTH : C.TREAP_NODE_SIZE;
         const height = advanced ? C.TREAP_ADVANCED_HEIGHT : C.TREAP_NODE_SIZE;
         const dirty = tree.dirtyTreapNodes.has(node);
@@ -89,7 +97,7 @@ export function renderTreap(appState, cy, affects = null, { fit = true } = {}) {
             data: {
                 id,
                 key: node.key,
-                label: treapLabel(node, advanced),
+                label: treapLabel(node, advanced, priorities.get(node.priority)),
                 width,
                 height,
             },

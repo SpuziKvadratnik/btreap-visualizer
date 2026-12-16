@@ -31,6 +31,8 @@ export function initAppState() {
         selectionSource,
         clearSelection,
         advancedView: ref(false),
+        normalizePriorities: ref(true),
+        showPriorityTip: ref(false),
         stepMode: ref('instant'),
         logMode: ref('phase'),
         notice: ref(null),
