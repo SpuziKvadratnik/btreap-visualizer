@@ -107,7 +107,8 @@ export const BTREAP_CY_STYLE = [
             'font-weight': 600,
             'text-valign': 'center',
             'text-margin-y': 'data(labelMargin)',
-            'z-index': 1,
+            'text-max-width': 172,
+            'z-index-compare': 'manual',
         },
     },
     {
@@ -165,6 +166,7 @@ export const BTREAP_CY_STYLE = [
     {
         selector: 'edge.abstract-edge',
         style: {
+            'z-index-compare': 'manual',
             'curve-style': 'unbundled-bezier',
             'control-point-distances': '28',
             'control-point-weights': '0.5',
@@ -172,13 +174,23 @@ export const BTREAP_CY_STYLE = [
             'line-color': '#b86a45',
             'target-arrow-color': '#b86a45',
             'source-label': 'data(pointerLabel)',
-            'source-text-offset': 18,
-            'font-size': 9,
+            'source-text-offset': 22,
+            'font-size': 12,
+            'font-weight': 600,
             color: '#82492f',
             'text-background-color': '#fffdfb',
-            'text-background-opacity': 0.85,
+            'text-background-opacity': 1,
             'text-background-padding': 2,
         },
     },
+    {
+        selector: 'edge.abstract-edge.right',
+        style: { 'source-text-offset': 78 },
+    },
     ...SHARED_SELECTION_STYLES,
+    // Keep highlighted block fills behind their pointers and members.
+    {
+        selector: 'node.block-node',
+        style: { 'z-index': 1 },
+    },
 ];
